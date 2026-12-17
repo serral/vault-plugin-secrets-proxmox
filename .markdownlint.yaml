@@ -1,0 +1,6 @@
+# markdownlint config for vault-plugin-secrets-proxmox.
+# The docs use one long line per paragraph, so the line length rule is off.
+MD013: false
+# Numbered steps contain fenced code blocks. Accept 1, 2, 3 numbering.
+MD029:
+  style: ordered

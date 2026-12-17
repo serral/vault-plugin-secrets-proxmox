@@ -24,22 +24,25 @@ To learn specifically about how plugins work, see documentation on [Vault plugin
 Each [release](https://github.com/serral/vault-plugin-secrets-proxmox/releases) has two files: the plugin binary and a `SHA256SUMS` file. The binary is a plain executable, not an archive. Releases are built for Linux on x86-64 only. For any other operating system or CPU, use option 2.
 
 1. Download the binary and its checksum file, then verify them:
-```sh
-VERSION=v1.2.0
-BASE=https://github.com/serral/vault-plugin-secrets-proxmox/releases/download/${VERSION}
-curl -fsSLO ${BASE}/vault-plugin-secrets-proxmox_Linux_x86_64
-curl -fsSLO ${BASE}/vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS
-sha256sum -c vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS
-chmod +x vault-plugin-secrets-proxmox_Linux_x86_64
-```
+
+   ```sh
+   VERSION=v1.2.0
+   BASE=https://github.com/serral/vault-plugin-secrets-proxmox/releases/download/${VERSION}
+   curl -fsSLO ${BASE}/vault-plugin-secrets-proxmox_Linux_x86_64
+   curl -fsSLO ${BASE}/vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS
+   sha256sum -c vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS
+   chmod +x vault-plugin-secrets-proxmox_Linux_x86_64
+   ```
+
 2. Move the binary into your Vault `plugin_directory` and register it with its SHA256 hash. See the [Vault plugin docs](https://developer.hashicorp.com/vault/docs/plugins/plugin-architecture#plugin-registration) for more information.
-```sh
-mv vault-plugin-secrets-proxmox_Linux_x86_64 /path/to/vault/plugin_directory/
-vault plugin register \
-  -sha256="$(cut -d' ' -f1 vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS)" \
-  -command=vault-plugin-secrets-proxmox_Linux_x86_64 \
-  secret vault-plugin-secrets-proxmox
-```
+
+   ```sh
+   mv vault-plugin-secrets-proxmox_Linux_x86_64 /path/to/vault/plugin_directory/
+   vault plugin register \
+     -sha256="$(cut -d' ' -f1 vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS)" \
+     -command=vault-plugin-secrets-proxmox_Linux_x86_64 \
+     secret vault-plugin-secrets-proxmox
+   ```
 
 ### Option 2: build from source
 
@@ -59,30 +62,36 @@ Building requires Go 1.25 or newer (see `go.mod`).
 ## Setup (Vault)
 
 1. With the plugin installed from the steps above, mount it at some endpoint of your choosing
-```sh
-vault secrets enable -path=proxmox vault-plugin-secrets-proxmox
-```
+
+   ```sh
+   vault secrets enable -path=proxmox vault-plugin-secrets-proxmox
+   ```
 
 2. Configure the plugin
-```sh
-vault write proxmox/config user=<User that configured API token is for, e.g. root> realm=<Realm of the user that configured API token is for, e.g. pam> token_id=<API Token ID e.g. mytesttoken (excluding '<user>@<realm>!' which are set separately)> token_secret=<The secret uuid corresponding to a TokenID> proxmox_url=<API Endpoint URL, e.g. https://host.fqdn:8006/api2/json>
-```
-Optional config fields include `insecure_skip_tls_verify`, `http_headers`, `proxy_server` and `timeout`.
+
+   ```sh
+   vault write proxmox/config user=<User that configured API token is for, e.g. root> realm=<Realm of the user that configured API token is for, e.g. pam> token_id=<API Token ID e.g. mytesttoken (excluding '<user>@<realm>!' which are set separately)> token_secret=<The secret uuid corresponding to a TokenID> proxmox_url=<API Endpoint URL, e.g. https://host.fqdn:8006/api2/json>
+   ```
+
+   Optional config fields include `insecure_skip_tls_verify`, `http_headers`, `proxy_server` and `timeout`.
 
 3. Create a role for the Proxmox user you are going to create tokens for
-```sh
-vault write proxmox/role/alice user="alice" realm="pve"
-```
+
+   ```sh
+   vault write proxmox/role/alice user="alice" realm="pve"
+   ```
 
 4. To test that it works, retrieve a new Proxmox API token from Vault
-```sh
-vault read proxmox/creds/alice
-```
+
+   ```sh
+   vault read proxmox/creds/alice
+   ```
 
 5. You should now have gotten an API token for Proxmox, now lets revoke it (using the output `lease_id`)
-```sh
-vault lease revoke proxmox/creds/alice/<lease id>
-```
+
+   ```sh
+   vault lease revoke proxmox/creds/alice/<lease id>
+   ```
 
 ## Privilege separation
 
