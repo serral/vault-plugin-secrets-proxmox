@@ -115,6 +115,21 @@ When a token is revoked, Proxmox automatically removes the ACL entries that refe
 
 Renewing a credential's lease in Vault also pushes the new expiry to the underlying Proxmox token, keeping the two in sync so the token does not expire on the Proxmox side while Vault still considers the lease valid.
 
+## Development
+
+- **Tests:** `go test -race ./...`
+- **Lint:** `golangci-lint run ./...`. CI pins golangci-lint `v2.15.0`. Use the same version locally. The config is `.golangci.yml`.
+- **Pre-commit hooks:** run `pre-commit install` once. The hooks run gitleaks, `go fmt`, `go vet`, `go mod tidy` and golangci-lint.
+- **Workflow security:** every action in `.github/workflows` is pinned to a full commit SHA, with the version in a comment. Dependabot proposes updates weekly and waits 7 days after a new release (`cooldown`). Check the workflows with `GH_TOKEN="$(gh auth token)" zizmor .`. The tool versions set in workflow inputs (golangci-lint, GoReleaser) are not updated by Dependabot. Change them by hand.
+
+## Releases
+
+Push a tag that starts with `v`, for example `v1.2.0`. The `release` workflow then runs GoReleaser. It builds the `linux/amd64` binary and a `SHA256SUMS` file, and attaches both to a GitHub release. The release job does not use a build cache. Releases are not signed.
+
+## Security
+
+Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
+
 ## Contribute
 
 Pull requests welcome, and be nice.
