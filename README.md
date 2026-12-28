@@ -1,4 +1,6 @@
 # Vault Plugin: Proxmox
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fserral%2Fvault-plugin-secrets-proxmox.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fserral%2Fvault-plugin-secrets-proxmox?ref=badge_shield)
+
 
 This is a standalone backend plugin for use with [Hashicorp Vault](https://www.github.com/hashicorp/vault).
 This plugin provides handling of Proxmox VE API tokens by Vault.
@@ -142,3 +144,7 @@ Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 ## Contribute
 
 Pull requests welcome, and be nice.
+
+
+## License
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fserral%2Fvault-plugin-secrets-proxmox.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Fserral%2Fvault-plugin-secrets-proxmox?ref=badge_large)
