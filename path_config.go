@@ -144,6 +144,10 @@ func (b *proxmoxBackend) pathConfigRead(ctx context.Context, req *logical.Reques
 		return nil, err
 	}
 
+	if c == nil {
+		return nil, nil
+	}
+
 	return &logical.Response{
 		Data: map[string]interface{}{
 			"user":                     c.User,
