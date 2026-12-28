@@ -33,20 +33,15 @@ func pathCredentials(b *proxmoxBackend) *framework.Path {
 	}
 }
 
-func (b *proxmoxBackend) createToken(ctx context.Context, s logical.Storage, role *proxmoxRoleEntry) (*proxmoxToken, error) {
+func (b *proxmoxBackend) createToken(ctx context.Context, s logical.Storage, role *proxmoxRoleEntry, ttl time.Duration) (*proxmoxToken, error) {
 	client, err := b.getClient(ctx, s)
 	if err != nil {
 		return nil, err
 	}
 
-	var token *proxmoxToken
+	expire := time.Now().Add(ttl).Unix()
 
-	expire := int64(0)
-	if role.TTL > 0 {
-		expire = time.Now().Add(role.TTL).Unix()
-	}
-
-	token, err = createToken(client, role.User, role.Realm, expire, role.PrivilegeSeparation)
+	token, err := createToken(client, role.User, role.Realm, expire, role.PrivilegeSeparation)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Proxmox API token for role '%v': %w", role.Name, err)
 	}
@@ -72,7 +67,14 @@ func (b *proxmoxBackend) createToken(ctx context.Context, s logical.Storage, rol
 }
 
 func (b *proxmoxBackend) createUserCreds(ctx context.Context, req *logical.Request, role *proxmoxRoleEntry) (*logical.Response, error) {
-	token, err := b.createToken(ctx, req.Storage, role)
+	// Resolve the lease TTL the way Vault does (role, else mount default, capped
+	// by the max TTL), so that the Proxmox token always carries an expiry.
+	ttl, warnings, err := framework.CalculateTTL(b.System(), 0, role.TTL, 0, role.MaxTTL, 0, time.Time{})
+	if err != nil {
+		return nil, fmt.Errorf("error calculating TTL for role '%v': %w", role.Name, err)
+	}
+
+	token, err := b.createToken(ctx, req.Storage, role, ttl)
 	if err != nil {
 		return nil, err
 	}
@@ -86,10 +88,16 @@ func (b *proxmoxBackend) createUserCreds(ctx context.Context, req *logical.Reque
 	}, map[string]interface{}{
 		"token_id": token.TokenID,
 		"role":     role.Name,
+		// Record who owns the token, so that revoke and renew still act on it
+		// after the role is edited or deleted.
+		"user":                 role.User,
+		"realm":                role.Realm,
+		"privilege_separation": role.PrivilegeSeparation,
 	})
 
-	if role.TTL > 0 {
-		resp.Secret.TTL = role.TTL
+	resp.Secret.TTL = ttl
+	for _, w := range warnings {
+		resp.AddWarning(w)
 	}
 
 	if role.MaxTTL > 0 {

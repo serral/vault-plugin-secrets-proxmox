@@ -55,34 +55,39 @@ func (b *proxmoxBackend) tokenRevoke(ctx context.Context, req *logical.Request, 
 		}
 	}
 
-	roleRaw, ok := req.Secret.InternalData["role"]
-	if !ok {
-		return nil, fmt.Errorf("secret is missing role internal data")
-	}
-
-	role := roleRaw.(string)
-	roleEntry, err := b.getRole(ctx, req.Storage, role)
+	owner, err := b.tokenOwner(ctx, req)
 	if err != nil {
-		return nil, fmt.Errorf("error retrieving role: %w", err)
-	}
-	if roleEntry == nil {
-		return nil, errors.New("error retrieving role: role is nil")
+		return nil, err
 	}
 
-	if err := deleteToken(client, roleEntry.User, roleEntry.Realm, tokenID); err != nil {
+	if err := deleteToken(client, owner.User, owner.Realm, tokenID); err != nil {
 		return nil, fmt.Errorf("error revoking user token: %w", err)
 	}
 
 	return nil, nil
 }
 
-func (b *proxmoxBackend) tokenRenew(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
-	roleRaw, ok := req.Secret.InternalData["role"]
+// tokenOwner returns the user, realm and privilege separation setting that a
+// leased token was created with. Leases issued before these were recorded in the
+// secret fall back to the current role.
+func (b *proxmoxBackend) tokenOwner(ctx context.Context, req *logical.Request) (*proxmoxRoleEntry, error) {
+	user, userOK := req.Secret.InternalData["user"].(string)
+	realm, realmOK := req.Secret.InternalData["realm"].(string)
+	privsep, privsepOK := req.Secret.InternalData["privilege_separation"].(bool)
+	if userOK && realmOK && privsepOK {
+		return &proxmoxRoleEntry{User: user, Realm: realm, PrivilegeSeparation: privsep}, nil
+	}
+
+	return b.leaseRole(ctx, req)
+}
+
+// leaseRole loads the role that a leased token was issued from.
+func (b *proxmoxBackend) leaseRole(ctx context.Context, req *logical.Request) (*proxmoxRoleEntry, error) {
+	role, ok := req.Secret.InternalData["role"].(string)
 	if !ok {
 		return nil, fmt.Errorf("secret is missing role internal data")
 	}
 
-	role := roleRaw.(string)
 	roleEntry, err := b.getRole(ctx, req.Storage, role)
 	if err != nil {
 		return nil, fmt.Errorf("error retrieving role: %w", err)
@@ -91,33 +96,57 @@ func (b *proxmoxBackend) tokenRenew(ctx context.Context, req *logical.Request, d
 		return nil, errors.New("error retrieving role: role is nil")
 	}
 
+	return roleEntry, nil
+}
+
+func (b *proxmoxBackend) tokenRenew(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
+	// TTL limits come from the current role, so a deleted role cannot be renewed.
+	roleEntry, err := b.leaseRole(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	owner, err := b.tokenOwner(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	// A role TTL takes precedence over the requested increment.
+	increment := time.Duration(0)
+	if roleEntry.TTL == 0 {
+		increment = req.Secret.Increment
+	}
+
+	ttl, warnings, err := framework.CalculateTTL(b.System(), increment, roleEntry.TTL, 0, roleEntry.MaxTTL, 0, req.Secret.IssueTime)
+	if err != nil {
+		return nil, fmt.Errorf("error calculating TTL on renew: %w", err)
+	}
+
 	// Extending the Vault lease alone is not enough: the underlying Proxmox token
 	// carries its own absolute expiry set at creation time, so without pushing the
 	// new expiry to Proxmox the token would stop working mid-lease. Keep them in sync.
-	if roleEntry.TTL > 0 {
-		tokenID := ""
-		if tokenIDRaw, ok := req.Secret.InternalData["token_id"]; ok {
-			tokenID, ok = tokenIDRaw.(string)
-			if !ok {
-				return nil, fmt.Errorf("invalid value for token in secret internal data")
-			}
-		}
-
-		client, err := b.getClient(ctx, req.Storage)
-		if err != nil {
-			return nil, fmt.Errorf("error getting client: %w", err)
-		}
-
-		expire := time.Now().Add(roleEntry.TTL).Unix()
-		if err := updateTokenExpire(client, roleEntry.User, roleEntry.Realm, tokenID, expire, roleEntry.PrivilegeSeparation); err != nil {
-			return nil, fmt.Errorf("error updating token expiry on renew: %w", err)
+	tokenID := ""
+	if tokenIDRaw, ok := req.Secret.InternalData["token_id"]; ok {
+		tokenID, ok = tokenIDRaw.(string)
+		if !ok {
+			return nil, fmt.Errorf("invalid value for token in secret internal data")
 		}
 	}
 
-	resp := &logical.Response{Secret: req.Secret}
+	client, err := b.getClient(ctx, req.Storage)
+	if err != nil {
+		return nil, fmt.Errorf("error getting client: %w", err)
+	}
 
-	if roleEntry.TTL > 0 {
-		resp.Secret.TTL = roleEntry.TTL
+	expire := time.Now().Add(ttl).Unix()
+	if err := updateTokenExpire(client, owner.User, owner.Realm, tokenID, expire, owner.PrivilegeSeparation); err != nil {
+		return nil, fmt.Errorf("error updating token expiry on renew: %w", err)
+	}
+
+	resp := &logical.Response{Secret: req.Secret}
+	resp.Secret.TTL = ttl
+	for _, w := range warnings {
+		resp.AddWarning(w)
 	}
 
 	if roleEntry.MaxTTL > 0 {

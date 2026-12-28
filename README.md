@@ -124,6 +124,10 @@ When a token is revoked, Proxmox automatically removes the ACL entries that refe
 
 Renewing a credential's lease in Vault also pushes the new expiry to the underlying Proxmox token, keeping the two in sync so the token does not expire on the Proxmox side while Vault still considers the lease valid.
 
+Every token gets an expiry in Proxmox. A role without a `ttl` uses the default lease TTL of the mount, capped by `max_ttl`.
+
+Revoke and renew act on the user, realm and privilege separation setting that the token was created with, even if the role changed afterwards. A token can still be revoked after its role is deleted, but it cannot be renewed.
+
 ## Development
 
 - **Tests:** `go test -race ./...`
