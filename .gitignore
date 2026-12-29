@@ -48,6 +48,7 @@ vault/plugins
 !.vscode/launch.json
 # GoReleaser output
 dist/
+build/
 
 
 .vscode/

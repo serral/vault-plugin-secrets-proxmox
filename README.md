@@ -23,7 +23,7 @@ To learn specifically about how plugins work, see documentation on [Vault plugin
 
 ### Option 1: download a release (Linux x86-64 only)
 
-Each [release](https://github.com/serral/vault-plugin-secrets-proxmox/releases) has two files: the plugin binary and a `SHA256SUMS` file. The binary is a plain executable, not an archive. Releases are built for Linux on x86-64 only. For any other operating system or CPU, use option 2.
+Each [release](https://github.com/serral/vault-plugin-secrets-proxmox/releases) has three files: the plugin binary, a `SHA256SUMS` file for the binary, and `THIRD_PARTY_NOTICES.txt`. The notices file lists the licences of the code inside the binary and where to get its source. The binary is a plain executable, not an archive. Releases are built for Linux on x86-64 only. For any other operating system or CPU, use option 2.
 
 1. Download the binary and its checksum file, then verify them:
 
@@ -139,7 +139,7 @@ Revoke and renew act on the user, realm and privilege separation setting that th
 
 ## Releases
 
-Push a tag that starts with `v`, for example `v1.2.0`. The `release` workflow then runs GoReleaser. It builds the `linux/amd64` binary and a `SHA256SUMS` file, and attaches both to a GitHub release. The release job does not use a build cache. Releases are not signed.
+Push a tag that starts with `v`, for example `v1.2.0`. The `release` workflow then runs GoReleaser. It builds the `linux/amd64` binary and a `SHA256SUMS` file, and attaches both to a GitHub release. It also attaches `THIRD_PARTY_NOTICES.txt`, which `scripts/third-party-notices.sh` generates. CI runs the same script, so a module without a licence file fails before you tag. The release job does not use a build cache. Releases are not signed.
 
 ## Security
 
