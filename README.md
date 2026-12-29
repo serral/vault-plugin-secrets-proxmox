@@ -28,7 +28,7 @@ Each [release](https://github.com/serral/vault-plugin-secrets-proxmox/releases) 
 1. Download the binary and its checksum file, then verify them:
 
    ```sh
-   VERSION=v1.3.0
+   VERSION=v1.3.1
    BASE=https://github.com/serral/vault-plugin-secrets-proxmox/releases/download/${VERSION}
    curl -fsSLO ${BASE}/vault-plugin-secrets-proxmox_Linux_x86_64
    curl -fsSLO ${BASE}/vault-plugin-secrets-proxmox_${VERSION}_SHA256SUMS
