@@ -46,7 +46,7 @@ Each [release](https://github.com/serral/vault-plugin-secrets-proxmox/releases) 
 
 ### Option 2: build from source
 
-Building requires Go 1.25 or newer (see `go.mod`).
+Building requires Go 1.26.12 or newer (see `go.mod`).
 
 1. Clone this repository and change directory into the root.
 2. For good measure, run some tests: `go test -v`.
