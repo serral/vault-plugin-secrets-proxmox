@@ -133,7 +133,7 @@ Revoke and renew act on the user, realm and privilege separation setting that th
 ## Development
 
 - **Tests:** `go test -race ./...`
-- **Lint:** `golangci-lint run ./...`. CI pins golangci-lint `v2.15.0`. Use the same version locally. The config is `.golangci.yml`.
+- **Lint:** `golangci-lint run ./...`. CI pins golangci-lint `v2.16.0`. Use the same version locally. The config is `.golangci.yml`.
 - **Pre-commit hooks:** run `pre-commit install` once. The hooks run gitleaks, `go fmt`, `go vet`, `go mod tidy` and golangci-lint.
 - **Workflow security:** every action in `.github/workflows` is pinned to a full commit SHA, with the version in a comment. Dependabot proposes updates weekly and waits 7 days after a new release (`cooldown`). Check the workflows with `GH_TOKEN="$(gh auth token)" zizmor .`. The tool versions set in workflow inputs (golangci-lint, GoReleaser) are not updated by Dependabot. Change them by hand.
 
